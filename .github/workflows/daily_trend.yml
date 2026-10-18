@@ -1,15 +1,17 @@
-name: MN365 Daily Trend Posting
+name: MN365 Realtime Trend Posting (Every 2 Hours)
 
 on:
   schedule:
-    # 매일 11:20 KST (UTC 02:20) 대한민국 실시간 급상승 트렌드 TOP 5 자동 포스팅
-    - cron: '20 2 * * *'
+    # 2시간마다 매시 15분 실행 (정각/30분 몰림 큐 지연 방지)
+    # UTC 01, 03, 05, 07, 09, 11, 13, 15, 17, 19, 21, 23시 15분
+    # -> KST 10:15, 12:15, 14:15, 16:15, 18:15, 20:15, 22:15, 00:15, 02:15, 04:15, 06:15, 08:15
+    - cron: '15 1,3,5,7,9,11,13,15,17,19,21,23 * * *'
   workflow_dispatch:
     inputs:
       count:
-        description: 'Number of trend posts to publish'
+        description: '발행할 트렌드 기사 수'
         required: false
-        default: '5'
+        default: '1'
 
 permissions:
   contents: read
@@ -17,7 +19,7 @@ permissions:
 jobs:
   trend-posts:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,11 +29,12 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Set WP_API_URL
         run: echo "WP_API_URL=${{ secrets.WP_URL }}/wp-json/wp/v2" >> $GITHUB_ENV
-      - name: Run Daily 5 Trend Posts
+      - name: Run Trend Post
         env:
           PYTHONUTF8: '1'
           WP_URL: ${{ secrets.WP_URL }}
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_PASSWORD: ${{ secrets.WP_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python main_trend.py --count ${{ github.event.inputs.count || '5' }}
+        # 2시간마다 실시간 최고 조회율 1~2개 핫이슈 심층 보도 기사 발행
+        run: python main_trend.py --count ${{ github.event.inputs.count || '2' }}

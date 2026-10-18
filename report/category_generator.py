@@ -278,15 +278,15 @@ HTML 태그만 사용: h2, h3, p, ul, li, ol, table, thead, tbody, tr, th, td, b
 """,
 }
 
-# 요일별 카테고리 스케줄
+# 요일별 카테고리 스케줄 (각 카테고리 빈도 대폭 상향: 하루 4개 카테고리 정밀 취재 분석 기사 발행)
 WEEKLY_SCHEDULE = {
-    0: ["kr-stock",     "invest-study"],      # 월
-    1: ["us-stock",     "futures-options"],   # 화
-    2: ["crypto",       "global-stock"],      # 수
-    3: ["bonds-rates",  "economic-indicators"], # 목
-    4: ["investment-strategy", "short-selling"], # 금
-    5: ["kr-stock",     "crypto"],            # 토
-    6: ["us-stock",     "global-stock"],      # 일
+    0: ["kr-stock", "invest-study", "bonds-rates", "investment-strategy"],       # 월
+    1: ["us-stock", "futures-options", "economic-indicators", "crypto"],        # 화
+    2: ["crypto", "global-stock", "kr-stock", "short-selling"],                 # 수
+    3: ["bonds-rates", "economic-indicators", "us-stock", "invest-study"],       # 목
+    4: ["investment-strategy", "short-selling", "futures-options", "kr-stock"], # 금
+    5: ["kr-stock", "crypto", "us-stock", "investment-strategy"],               # 토
+    6: ["us-stock", "global-stock", "invest-study", "economic-indicators"],     # 일
 }
 
 
@@ -375,7 +375,22 @@ def generate_category_post(cat_slug: str, market_data_str: str) -> dict:
     footer  = _make_footer(cat_slug)
     content = f"{body}\n{footer}"
 
-    title   = f"[{ds}({wd})] {cat_name} 분석 기사 | {date_kr} 증시 쟁점 심층 진단"
+    # ── 언론사 기획/심층 보도형 표제(헤드라인) 동적 생성 ──
+    HEADLINE_TOPICS = {
+        "kr-stock":            f"코스피·코스닥 수급 지형도 대격변… 외국인·기관 순매수 집중 섹터 집중 해부",
+        "us-stock":            f"뉴욕증시 빅테크 실적 분수령과 연준 금리 향방… 월가 애널리스트 긴급 진단",
+        "crypto":              f"비트코인 온체인 수급 및 기관 ETF 자금 순유입… 암호화폐 시장 변곡점 분석",
+        "bonds-rates":         f"국채 금리 역전 현상과 통화정책 시나리오… 한국은행·연준 스탠스 심층 추적",
+        "economic-indicators": f"CPI·고용·소비 3대 매크로 지표로 본 경기 사이클… 향후 실물경제 파장",
+        "investment-strategy": f"변동성 장세 돌파할 핵심 자산배분 전략… 리밸런싱과 섹터 로테이션 포트폴리오",
+        "short-selling":       f"공매도 잔고 급변 종목 전수 조사… 대차거래 추이와 숏커버링 가능성 진단",
+        "futures-options":     f"지수선물 베이시스 및 옵션 변동성(IV) 지표 분석… 파생시장 기관 포지션",
+        "global-stock":        f"유럽·일본·신흥국 증시 글로벌 펀드 플로우… 해외 유망 자산 리포트",
+        "invest-study":        f"실전 기업가치 평가와 재무제표 읽기… 초보 투자자가 반드시 피해야 할 핵심 함정",
+    }
+    main_topic = HEADLINE_TOPICS.get(cat_slug, f"{cat_name} 시장 종합 진단")
+
+    title = f"[{cat_name} 기획] {main_topic} — {ds} 심층 진단"
     excerpt = (
         f"{date_kr} {cat_name} 시장의 핵심 쟁점과 수급 동향을 "
         f"머니노트365 금융전문기자의 시각으로 정밀 분석 보도한다."

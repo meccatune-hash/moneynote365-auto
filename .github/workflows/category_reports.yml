@@ -2,7 +2,8 @@ name: MN365 Category Reports
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    # 하루 2회 (KST 09:15 / 15:15 -> UTC 00:15 / 06:15) 각 카테고리별 전문 보도 기사 발행
+    - cron: '15 0,6 * * *'
   workflow_dispatch:
 
 jobs:

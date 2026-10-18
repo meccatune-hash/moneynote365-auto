@@ -107,9 +107,39 @@ def run_trend_pipeline(count: int = 5):
         print("  [ERROR] 카테고리 ID를 가져올 수 없습니다. 기본값 196 사용")
         cat_id = 196
 
-    # 2. 실시간 트렌드 수집
-    print(f"\n[Step 2] 실시간 최고 조회율 트렌드 {count}개 수집 중...")
-    trends = collect_top_trends(count=count)
+    # 2. 실시간 트렌드 수집 (중복 배제를 위해 여유 있게 수집)
+    print(f"\n[Step 2] 실시간 최고 조회율 트렌드 수집 및 최근 발행 중복 필터링...")
+    
+    # 최근 24시간 동안 발행된 트렌드 글 제목/키워드 수집
+    recent_published_titles = []
+    try:
+        user_str = os.getenv("WP_USERNAME", "")
+        pw_str = os.getenv("WP_PASSWORD", "")
+        auth_tok = base64.b64encode(f"{user_str}:{pw_str}".encode()).decode()
+        hdrs = {"Authorization": f"Basic {auth_tok}"}
+        r_recent = requests.get(f"{WP_API_URL}/posts?categories={cat_id}&per_page=30&_fields=title", headers=hdrs, timeout=10)
+        if r_recent.status_code == 200:
+            for p in r_recent.json():
+                recent_published_titles.append(p.get("title", {}).get("rendered", "").lower())
+    except Exception as e:
+        print(f"  [WARN] 최근 글 목록 조회 건너뜀: {e}")
+
+    raw_candidates = collect_top_trends(count=count * 3)
+    trends = []
+    for cand in raw_candidates:
+        kw = cand.get("keyword", "").strip().lower()
+        # 최근 기사 제목에 키워드가 이미 들어가 있다면 건너뜀
+        if any(kw in t for t in recent_published_titles):
+            print(f"  [중복 스킵] '{cand.get('keyword')}' 은(는) 최근 24시간 내 이미 보도되었습니다.")
+            continue
+        trends.append(cand)
+        if len(trends) >= count:
+            break
+
+    # 만약 모두 스킵되었다면 상위 후보 그대로 진행
+    if not trends and raw_candidates:
+        trends = raw_candidates[:count]
+
     if not trends:
         print("  [ERROR] 트렌드 데이터를 수집하지 못했습니다.")
         return []
@@ -117,7 +147,7 @@ def run_trend_pipeline(count: int = 5):
     published_posts = []
 
     # 3. 개별 트렌드 기사 생성 및 발행
-    print(f"\n[Step 3] AI 심층 트렌드 기사 순차 생성 및 발행")
+    print(f"\n[Step 3] AI 심층 트렌드 기사 순차 생성 및 발행 (총 {len(trends)}건)")
     for idx, item in enumerate(trends, 1):
         keyword = item.get("keyword", "")
         print(f"\n--- [{idx}/{len(trends)}] '{keyword}' 기사 작성 시작 ---")
