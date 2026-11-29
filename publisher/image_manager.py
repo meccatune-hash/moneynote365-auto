@@ -105,6 +105,11 @@ CATEGORY_FALLBACK_IMAGES = {
         {"url": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80", "caption": "숏커버링 가능성 및 하방 압력 점검", "source": "증시 리스크 분석"},
         {"url": "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=800&q=80", "caption": "외국인·기관 공매도 거래 대금 분석", "source": "시장 데이터"},
     ],
+    "mobility": [
+        {"url": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80", "caption": "글로벌 미래 완성차 및 모빌리티 산업 현장", "source": "자동차 산업 자료"},
+        {"url": "https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?w=800&q=80", "caption": "첨단 타이어 및 고성능 휠 장착·정비 현장", "source": "타이어 애프터마켓"},
+        {"url": "https://images.unsplash.com/photo-1563720223185-11003d516935?w=800&q=80", "caption": "스마트 전기차 플랫폼 및 미래 모빌리티 기술", "source": "모빌리티 리서치"},
+    ],
     "default": [
         {"url": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80", "caption": "실시간 경제 및 주요 사회적 관심 현안", "source": "머니노트365 자료"},
         {"url": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&q=80", "caption": "급변하는 시장 트렌드 및 산업 현장", "source": "산업 비즈니스 자료"},

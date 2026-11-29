@@ -1,0 +1,43 @@
+name: MN365 Mobility News
+
+on:
+  schedule:
+    # 매일 14:20 KST (UTC 05:20) 모빌리티 전문 기사 자동 발행
+    # 화요일/금요일에는 타이어옥션 역경매 BM 심층 분석 기사 자동 결합
+    - cron: '20 5 * * *'
+  workflow_dispatch:
+    inputs:
+      force_tire_auction:
+        description: '타이어옥션 기획 기사 강제 발행 여부'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+jobs:
+  mobility-news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Set WP_API_URL
+        run: echo "WP_API_URL=${{ secrets.WP_URL }}/wp-json/wp/v2" >> $GITHUB_ENV
+      - name: Run Mobility News Pipeline
+        env:
+          PYTHONUTF8: '1'
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_PASSWORD: ${{ secrets.WP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ "${{ github.event.inputs.force_tire_auction }}" = "true" ]; then
+            python main_mobility.py --force-tire-auction
+          else
+            python main_mobility.py
+          fi
