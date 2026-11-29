@@ -81,7 +81,7 @@ AI가 생성한 듯한 뻔한 경기 결과 요약, 건조한 스코어 나열, 
 
 
 def _call_gemini(prompt: str) -> str:
-    models = ["gemini-3.6-flash", "gemini-2.5-flash", "gemini-2.5-pro"]
+    models = ["gemini-3.6-flash", "gemini-3-flash-preview", "gemini-3.6-flash"]
     for model in models:
         try:
             resp = _client.models.generate_content(model=model, contents=prompt)

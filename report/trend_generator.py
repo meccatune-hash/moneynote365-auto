@@ -95,7 +95,7 @@ AI가 쓴 것 같은 기계적인 설명문이나 블로그 정리글 느낌을 
 
 def _call_gemini(prompt: str) -> str:
     """Gemini API 호출 및 마크다운 정리"""
-    models = ["gemini-3.6-flash", "gemini-2.5-flash", "gemini-2.5-pro"]
+    models = ["gemini-3.6-flash", "gemini-3-flash-preview", "gemini-3.6-flash"]
     for model in models:
         try:
             resp = _client.models.generate_content(model=model, contents=prompt)

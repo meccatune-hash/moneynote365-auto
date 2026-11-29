@@ -173,8 +173,8 @@ def _call_gemini(prompt: str) -> str:
     # 사용 가능한 모델 순서대로 시도
     models = [
         "gemini-3.6-flash",   # 현재 권장 모델
-        "gemini-2.5-pro",     # 고성능 대안
-        "gemini-2.5-flash",   # 경량 대안
+        "gemini-3.6-flash",     # 고성능 대안
+        "gemini-3-flash-preview",   # 경량 대안
     ]
     for model in models:
         try:

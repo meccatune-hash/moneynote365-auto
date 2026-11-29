@@ -137,6 +137,24 @@ def publish_post(title, content, category_ids=None, tag_ids=None,
                  featured_media_id=None, excerpt="", status="publish",
                  seo_meta=None):
     """포스트 발행 (2단계: NinjaFirewall 우회 + WAF 자동 정제 + Yoast SEO)"""
+    # ── [안전 가드] 불완전/오류 콘텐츠 발행 원천 차단 ──
+    error_signatures = [
+        "트렌드 콘텐츠 생성 중 일시적인 오류가 발생했습니다",
+        "일시적인 네트워크 또는 시스템 지연",
+        "보고서 생성 오류",
+        "콘텐츠 생성 중 오류",
+        "<p>보고서 생성 오류</p>"
+    ]
+    if any(sig in content for sig in error_signatures):
+        print(f"  ❌ [차단] AI 생성 실패 또는 에러 문구가 감지되어 발행을 중단합니다: {title}")
+        return None, None
+
+    # 순수 텍스트 길이 최소 기준 (1,000자 미만의 빈 껍데기 포스트 차단)
+    clean_text = re.sub(r'<[^>]+>', '', content).strip()
+    if len(clean_text) < 800:
+        print(f"  ❌ [차단] 본문 글자 수 부족({len(clean_text)}자). 양질의 콘텐츠 기준(800자 이상) 미달로 발행을 중단합니다: {title}")
+        return None, None
+
     headers = get_auth_header()
     headers["Content-Type"] = "application/json"
 
