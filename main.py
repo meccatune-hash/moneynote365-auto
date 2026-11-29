@@ -111,6 +111,22 @@ def run_daily_report():
         max_images=3
     )
 
+    # Step 3.6: 관련 유튜브 금융 해설 영상 자동 연동
+    try:
+        from publisher.youtube_manager import search_youtube_video, make_youtube_block
+        vid_info = search_youtube_video("국내외 증시 및 금융시장 전망")
+        if vid_info:
+            yt_block = make_youtube_block(vid_info)
+            if yt_block:
+                if "<hr>" in content:
+                    idx = content.rfind("<hr>")
+                    content = content[:idx] + yt_block + "\n" + content[idx:]
+                else:
+                    content = content + "\n" + yt_block
+                pprint(f"  [OK] 유튜브 금융 영상 연동 완료 ({vid_info['search_term']})")
+    except Exception as e:
+        pprint(f"  [WARN] 유튜브 영상 연동 건너뜀: {e}")
+
     # Step 4: WordPress 발행
     pprint("\n[Step 4] WordPress 발행")
     cat_id  = get_id_by_slug("categories", "daily-report")

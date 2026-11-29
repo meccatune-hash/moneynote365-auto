@@ -161,6 +161,23 @@ def run_trend_pipeline(count: int = 5):
             # 2) 본문에 사진 2~3장 자동 배치된 기사 생성
             post_data = build_trend_post(item, uploaded_images=uploaded_images)
 
+            # 2.5) 관련 유튜브 영상 자동 검색 및 본문 하단에 연동
+            try:
+                from publisher.youtube_manager import search_youtube_video, make_youtube_block
+                vid_info = search_youtube_video(keyword)
+                if vid_info:
+                    yt_block = make_youtube_block(vid_info)
+                    if yt_block:
+                        c = post_data["content"]
+                        if "<hr>" in c:
+                            idx = c.rfind("<hr>")
+                            post_data["content"] = c[:idx] + yt_block + "\n" + c[idx:]
+                        else:
+                            post_data["content"] = c + "\n" + yt_block
+                        print(f"  🎬 '{keyword}' 관련 유튜브 영상 연동 완료 ({vid_info['search_term']})")
+            except Exception as e:
+                print(f"  [WARN] 유튜브 영상 연동 건너뜀: {e}")
+
             # 태그 ID 조회 및 생성
             tag_ids = []
             for tag_name in post_data["tags"]:

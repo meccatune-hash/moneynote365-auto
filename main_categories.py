@@ -98,6 +98,22 @@ def main():
                 max_images=3
             )
 
+            # 관련 유튜브 영상 자동 연동
+            try:
+                from publisher.youtube_manager import search_youtube_video, make_youtube_block
+                vid_info = search_youtube_video(post_data["title"])
+                if vid_info:
+                    yt_block = make_youtube_block(vid_info)
+                    if yt_block:
+                        if "<hr>" in content_with_images:
+                            idx = content_with_images.rfind("<hr>")
+                            content_with_images = content_with_images[:idx] + yt_block + "\n" + content_with_images[idx:]
+                        else:
+                            content_with_images = content_with_images + "\n" + yt_block
+                        print(f"  🎬 [{cat_slug}] 유튜브 영상 연동 완료 ({vid_info['search_term']})")
+            except Exception as e:
+                print(f"  [WARN] 유튜브 영상 연동 건너뜀: {e}")
+
             # WordPress 발행
             content_clean = sanitize_for_waf(content_with_images)
             post_id, post_url = publish_post(
