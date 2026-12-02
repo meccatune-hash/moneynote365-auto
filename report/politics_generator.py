@@ -81,7 +81,14 @@ AI가 생성한 듯한 건조한 요약문, 기계적인 설명투, 뻔한 블�
 
 
 def _call_gemini(prompt: str) -> str:
-    models = ["gemini-3.6-flash", "gemini-3-flash-preview", "gemini-3.6-flash"]
+    models = [
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-flash-latest",
+        "gemini-flash-lite-latest",
+    ]
     for model in models:
         try:
             resp = _client.models.generate_content(model=model, contents=prompt)

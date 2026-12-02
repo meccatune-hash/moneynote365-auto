@@ -77,7 +77,14 @@ AI가 쓴 듯한 뻔한 나열식 요약문, 기계적인 설명투, 인터넷 �
 
 
 def _call_gemini(prompt: str) -> str:
-    models = ["gemini-3.6-flash", "gemini-3.6-flash", "gemini-3-flash-preview"]
+    models = [
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-flash-latest",
+        "gemini-flash-lite-latest",
+    ]
     for model in models:
         try:
             resp = _client.models.generate_content(model=model, contents=prompt)

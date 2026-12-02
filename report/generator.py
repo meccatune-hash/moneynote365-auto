@@ -170,26 +170,12 @@ AI가 작성한 듯한 건조한 수치 나열, 기계적인 설명문, 뻔한 �
 
 
 def _call_gemini(prompt: str) -> str:
-    # 사용 가능한 모델 순서대로 시도
-    models = [
-        "gemini-3.6-flash",   # 현재 권장 모델
-        "gemini-3.6-flash",     # 고성능 대안
-        "gemini-3-flash-preview",   # 경량 대안
-    ]
-    for model in models:
-        try:
-            resp = _client.models.generate_content(model=model, contents=prompt)
-            text = resp.text.strip()
-            # 마크다운 펜스 제거
-            text = re.sub(r'^```html?\s*', '', text, flags=re.IGNORECASE)
-            text = re.sub(r'\s*```\s*$', '', text)
-            if len(text) > 500:   # 정상 응답인지 확인
-                print(f"  [모델: {model}] 생성 성공")
-                return text.strip()
-        except Exception as e:
-            print(f"  [{model}] 오류: {str(e)[:80]}")
-            continue
-    return "<p>보고서 생성 오류 - API 키를 확인해주세요.</p>"
+    from report.gemini_helper import call_gemini_resilient
+    return call_gemini_resilient(
+        prompt,
+        min_len=500,
+        fallback_text="<p>보고서 생성 오류 - API 키를 확인해주세요.</p>"
+    )
 
 
 def generate_daily_report(us: dict, kr: dict, coin: dict,

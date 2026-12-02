@@ -278,32 +278,85 @@ HTML 태그만 사용: h2, h3, p, ul, li, ol, table, thead, tbody, tr, th, td, b
 """,
 }
 
-# 요일별 카테고리 스케줄 (각 카테고리 빈도 대폭 상향: 하루 4개 카테고리 정밀 취재 분석 기사 발행)
+# 요일별 카테고리 스케줄
+# - 핵심 4대 카테고리(암호화폐, 국내주식, 미국주식, 투자공부방)는 매일 무조건 포함
+# - 나머지 전문 카테고리도 요일별로 2~3개씩 순환하여 전 카테고리 꾸준한 발행 보장
 WEEKLY_SCHEDULE = {
-    0: ["kr-stock", "invest-study", "bonds-rates", "investment-strategy"],       # 월
-    1: ["us-stock", "futures-options", "economic-indicators", "crypto"],        # 화
-    2: ["crypto", "global-stock", "kr-stock", "short-selling"],                 # 수
-    3: ["bonds-rates", "economic-indicators", "us-stock", "invest-study"],       # 목
-    4: ["investment-strategy", "short-selling", "futures-options", "kr-stock"], # 금
-    5: ["kr-stock", "crypto", "us-stock", "investment-strategy"],               # 토
-    6: ["us-stock", "global-stock", "invest-study", "economic-indicators"],     # 일
+    0: ["crypto", "kr-stock", "us-stock", "invest-study", "global-stock", "investment-strategy"],
+    1: ["crypto", "kr-stock", "us-stock", "invest-study", "futures-options", "economic-indicators"],
+    2: ["crypto", "kr-stock", "us-stock", "invest-study", "bonds-rates", "short-selling"],
+    3: ["crypto", "kr-stock", "us-stock", "invest-study", "global-stock", "economic-indicators"],
+    4: ["crypto", "kr-stock", "us-stock", "invest-study", "investment-strategy", "short-selling"],
+    5: ["crypto", "kr-stock", "us-stock", "invest-study", "bonds-rates", "futures-options"],
+    6: ["crypto", "kr-stock", "us-stock", "invest-study", "global-stock", "investment-strategy"],
 }
 
 
 def _call_gemini(prompt: str) -> str:
-    models = ["gemini-3.6-flash", "gemini-3.6-flash", "gemini-3-flash-preview"]
-    for model in models:
-        try:
-            resp = _client.models.generate_content(model=model, contents=prompt)
-            text = resp.text.strip()
-            text = re.sub(r'^```html?\s*', '', text, flags=re.IGNORECASE)
-            text = re.sub(r'\s*```\s*$', '', text)
-            if len(text) > 500:
-                print(f"    [모델: {model}] 생성 성공 ({len(text):,}자)")
-                return text.strip()
-        except Exception as e:
-            print(f"    [{model}] 오류: {str(e)[:80]}")
-    return "<p>보고서 생성 오류</p>"
+    from report.gemini_helper import call_gemini_resilient
+    return call_gemini_resilient(
+        prompt,
+        min_len=500,
+        fallback_text="<p>보고서 생성 오류</p>"
+    )
+
+
+def _fetch_category_news(cat_slug: str, max_count: int = 6) -> str:
+    """카테고리별 당일 최신 글로벌/국내 뉴스 RSS 수집"""
+    import urllib.parse, xml.etree.ElementTree as ET, requests
+    QUERY_MAP = {
+        "crypto": "비트코인 이더리움 암호화폐",
+        "kr-stock": "코스피 코스닥 국내증시",
+        "us-stock": "미국증시 나스닥 엔비디아 연준",
+        "global-stock": "글로벌 증시 유럽 일본 중국 증시",
+        "bonds-rates": "한국은행 기준금리 미국 국채 금리",
+        "economic-indicators": "소비자물가 CPI 고용지표 GDP",
+        "investment-strategy": "주식 투자 전략 포트폴리오 배당",
+        "short-selling": "공매도 대차잔고 숏스퀴즈",
+        "futures-options": "코스피 선물 옵션 파생상품",
+        "invest-study": "주식 기업분석 재무제표 가치투자",
+    }
+    q = urllib.parse.quote(QUERY_MAP.get(cat_slug, "글로벌 경제 증시"))
+    url = f"https://news.google.com/rss/search?q={q}&hl=ko&gl=KR&ceid=KR:ko"
+    try:
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        if r.status_code != 200:
+            return ""
+        root = ET.fromstring(r.content)
+        lines = []
+        for it in root.findall(".//item")[:max_count]:
+            t = it.find("title")
+            s = it.find("source")
+            if t is not None and t.text:
+                src = s.text.strip() if s is not None and s.text else "외신/언론"
+                lines.append(f"- [{src}] {t.text.strip()}")
+        return "\n".join(lines)
+    except Exception:
+        return ""
+
+
+def _generate_dynamic_title(cat_slug: str, cat_name: str, news_str: str, market_data_str: str, ds: str) -> str:
+    """당일 뉴스와 시황을 반영한 언론사 스타일 동적 헤드라인 생성"""
+    from report.gemini_helper import call_gemini_resilient
+    prompt = f"""당신은 대한민국 대표 경제일간지 편집 데스크입니다.
+카테고리: {cat_name}
+오늘 날짜: {ds}
+오늘의 주요 뉴스:
+{news_str[:800]}
+
+오늘의 시장 수치:
+{market_data_str[:500]}
+
+위 내용을 바탕으로 매일 똑같은 뻔한 제목이 아니라, 오늘 실제로 벌어진 핵심 이슈와 수치가 녹아든 정통 경제신문 헤드라인 1개만 작성하세요.
+조건:
+- 35~55자 내외, 한 줄만 출력 (따옴표, 이모지, 마크다운 없이 제목 텍스트만)
+- 예시: 비트코인 기관 자금 유입 가속… 9만 달러 안착 여부 분수령
+"""
+    gen = call_gemini_resilient(prompt, min_len=12, fallback_text="")
+    gen = re.sub(r'[\"\'\n\r]', '', gen).strip()
+    if 12 <= len(gen) <= 85 and "오류" not in gen:
+        return f"[{cat_name}] {gen} — {ds}"
+    return f"[{cat_name} 기획] {ds} 글로벌 시장 핵심 이슈 및 수급 심층 진단"
 
 
 def _make_footer(cat_slug: str) -> str:
@@ -367,30 +420,22 @@ def generate_category_post(cat_slug: str, market_data_str: str) -> dict:
 """
     final_prompt = f"{prompt_template}\n\n{journalist_instruction}"
 
-    print(f"  [{cat_name}] 심층 분석 기사 작성 중...")
+    # 당일 실시간 글로벌/국내 관련 뉴스 헤드라인 수집
+    live_news_str = _fetch_category_news(cat_slug, max_count=6)
+    combined_market = market_data_str
+    if live_news_str:
+        combined_market += f"\n\n【오늘의 실시간 관련 주요 뉴스】\n{live_news_str}"
+
+    print(f"  [{cat_name}] 심층 분석 기사 작성 중 (실시간 뉴스 반영)...")
     body    = _call_gemini(final_prompt.format(
         date_kr=date_kr,
-        market_data=market_data_str,
+        market_data=combined_market,
     ))
     footer  = _make_footer(cat_slug)
     content = f"{body}\n{footer}"
 
     # ── 언론사 기획/심층 보도형 표제(헤드라인) 동적 생성 ──
-    HEADLINE_TOPICS = {
-        "kr-stock":            f"코스피·코스닥 수급 지형도 대격변… 외국인·기관 순매수 집중 섹터 집중 해부",
-        "us-stock":            f"뉴욕증시 빅테크 실적 분수령과 연준 금리 향방… 월가 애널리스트 긴급 진단",
-        "crypto":              f"비트코인 온체인 수급 및 기관 ETF 자금 순유입… 암호화폐 시장 변곡점 분석",
-        "bonds-rates":         f"국채 금리 역전 현상과 통화정책 시나리오… 한국은행·연준 스탠스 심층 추적",
-        "economic-indicators": f"CPI·고용·소비 3대 매크로 지표로 본 경기 사이클… 향후 실물경제 파장",
-        "investment-strategy": f"변동성 장세 돌파할 핵심 자산배분 전략… 리밸런싱과 섹터 로테이션 포트폴리오",
-        "short-selling":       f"공매도 잔고 급변 종목 전수 조사… 대차거래 추이와 숏커버링 가능성 진단",
-        "futures-options":     f"지수선물 베이시스 및 옵션 변동성(IV) 지표 분석… 파생시장 기관 포지션",
-        "global-stock":        f"유럽·일본·신흥국 증시 글로벌 펀드 플로우… 해외 유망 자산 리포트",
-        "invest-study":        f"실전 기업가치 평가와 재무제표 읽기… 초보 투자자가 반드시 피해야 할 핵심 함정",
-    }
-    main_topic = HEADLINE_TOPICS.get(cat_slug, f"{cat_name} 시장 종합 진단")
-
-    title = f"[{cat_name} 기획] {main_topic} — {ds} 심층 진단"
+    title = _generate_dynamic_title(cat_slug, cat_name, live_news_str, market_data_str, ds)
     excerpt = (
         f"{date_kr} {cat_name} 시장의 핵심 쟁점과 수급 동향을 "
         f"머니노트365 금융전문기자의 시각으로 정밀 분석 보도한다."
