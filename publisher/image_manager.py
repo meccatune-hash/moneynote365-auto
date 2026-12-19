@@ -270,32 +270,41 @@ def make_image_block(img_dict: dict) -> str:
 def get_image_candidates(category_type: str, news_items: list = None, max_images: int = 3, title: str = "") -> list:
     """
     [저작권 정책 준수] 외부 언론사 보도사진·Bing 무단 스크래핑 전면 비활성화.
-    검증된 로열티 프리(Unsplash) 이미지 풀만 사용하여 저작권 위반을 원천 차단합니다.
+    검증된 로열티 프리(Unsplash) 이미지 풀만 사용하며, 제목 해시로 회전시켜
+    연속 포스트 간 동일 썸네일 중복을 방지합니다.
     """
-    candidates = []
-    seen_urls = set()
+    import hashlib
 
-    pool = CATEGORY_FALLBACK_IMAGES.get(category_type, CATEGORY_FALLBACK_IMAGES["default"])
-    for fb in pool:
-        if fb["url"] not in seen_urls:
-            seen_urls.add(fb["url"])
-            candidates.append({
-                "url": fb["url"],
-                "caption": fb["caption"],
-                "source": "Unsplash (로열티 프리)",
-            })
-
-    if len(candidates) < max_images:
-        for fb in CATEGORY_FALLBACK_IMAGES["default"]:
+    pool = list(CATEGORY_FALLBACK_IMAGES.get(category_type, CATEGORY_FALLBACK_IMAGES["default"]))
+    # 보충 풀(전체 금융 카테고리 로열티 프리 풀) 결합
+    extra_cats = ["invest-study", "investment-strategy", "economic-indicators", "bonds-rates", "us-stock", "kr-stock", "global-stock", "crypto"]
+    seen_urls = {fb["url"] for fb in pool}
+    for ec in extra_cats:
+        if ec == category_type:
+            continue
+        for fb in CATEGORY_FALLBACK_IMAGES.get(ec, []):
             if fb["url"] not in seen_urls:
                 seen_urls.add(fb["url"])
-                candidates.append({
-                    "url": fb["url"],
-                    "caption": fb["caption"],
-                    "source": "Unsplash (로열티 프리)",
-                })
+                pool.append(fb)
 
-    return candidates[:max_images]
+    # 제목 해시 기반 결정적 회전으로 매 글마다 다양한 대표 썸네일 배정
+    if title and len(pool) > 1:
+        primary_len = len(CATEGORY_FALLBACK_IMAGES.get(category_type, CATEGORY_FALLBACK_IMAGES["default"]))
+        h = int(hashlib.md5(title.encode("utf-8")).hexdigest(), 16)
+        primary_part = pool[:primary_len]
+        rest_part = pool[primary_len:]
+        shift1 = h % max(1, len(primary_part))
+        shift2 = (h // 7) % max(1, len(rest_part))
+        pool = primary_part[shift1:] + primary_part[:shift1] + rest_part[shift2:] + rest_part[:shift2]
+
+    candidates = []
+    for fb in pool[:max_images]:
+        candidates.append({
+            "url": fb["url"],
+            "caption": fb["caption"],
+            "source": "Unsplash (로열티 프리)",
+        })
+    return candidates
 
 
 def enrich_post_with_images(content: str, category_type: str, title: str,

@@ -1,0 +1,48 @@
+name: MN365 AdSense-Safe Evergreen Auto Publisher (Tue & Fri)
+
+on:
+  schedule:
+    # 매주 화요일·금요일 오전 10:00 KST (UTC 01:00) — 주 2회, 1회 1편 고품질 상록 금융 가이드만 발행
+    # Scaled Content Abuse 원천 방지 + 지속적인 정상 업데이트 신호 유지
+    - cron: '0 1 * * 2,5'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: '발행할 가이드 편수 (권장: 1, 최대: 2)'
+        required: false
+        default: '1'
+      dry_run:
+        description: '실제 발행 없이 다음 주제만 확인 (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+jobs:
+  evergreen-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Set WP_API_URL
+        run: echo "WP_API_URL=${{ secrets.WP_URL }}/wp-json/wp/v2" >> $GITHUB_ENV
+      - name: Run AdSense-Safe Evergreen Auto Publisher
+        env:
+          PYTHONUTF8: '1'
+          ADSENSE_SAFE_MODE: 'false'
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_PASSWORD: ${{ secrets.WP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            python main_evergreen_auto.py --count ${{ github.event.inputs.count || '1' }} --dry-run
+          else
+            python main_evergreen_auto.py --count ${{ github.event.inputs.count || '1' }}
+          fi
