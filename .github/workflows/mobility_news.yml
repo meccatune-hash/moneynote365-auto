@@ -1,10 +1,9 @@
-name: MN365 Mobility News
+name: MN365 Mobility News (PAUSED for AdSense Compliance)
 
 on:
-  schedule:
-    # 매일 14:20 KST (UTC 05:20) 모빌리티 전문 기사 자동 발행
-    # 화요일/금요일에는 타이어옥션 역경매 BM 심층 분석 기사 자동 결합
-    - cron: '20 5 * * *'
+  # [PAUSED] 애드센스 주제 집중화 및 중복 홍보글 방지를 위해 자동 스케줄 중지
+  # schedule:
+  #   - cron: '20 5 * * *'
   workflow_dispatch:
     inputs:
       force_tire_auction:

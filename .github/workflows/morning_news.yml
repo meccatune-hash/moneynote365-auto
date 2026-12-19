@@ -1,9 +1,9 @@
-name: MN365 Morning News
+name: MN365 Morning News (PAUSED for AdSense Compliance)
 
 on:
-  schedule:
-    # 매일 07:10 KST (정각 몰림 큐 지연 방지를 위해 07:10분 설정 / UTC 22:10 전날)
-    - cron: '10 22 * * *'
+  # [PAUSED] 애드센스 주제 집중화 및 저품질 자동 발행 방지를 위해 자동 스케줄 중지
+  # schedule:
+  #   - cron: '10 22 * * *'
   workflow_dispatch:
 
 permissions:

@@ -94,27 +94,13 @@ AI가 쓴 것 같은 기계적인 설명문이나 블로그 정리글 느낌을 
 
 
 def _call_gemini(prompt: str) -> str:
-    """Gemini API 호출 및 마크다운 정리"""
-    models = [
-        "gemini-3.6-flash",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-        "gemini-flash-latest",
-        "gemini-flash-lite-latest",
-    ]
-    for model in models:
-        try:
-            resp = _client.models.generate_content(model=model, contents=prompt)
-            text = resp.text.strip()
-            text = re.sub(r"^```html?\s*", "", text, flags=re.IGNORECASE)
-            text = re.sub(r"\s*```\s*$", "", text)
-            if len(text) > 400:
-                return text.strip()
-        except Exception as e:
-            print(f"  [AI 모델 {model}] 오류: {str(e)[:80]}")
-            continue
-    return "<p>트렌드 콘텐츠 생성 중 일시적인 오류가 발생했습니다. 잠시 후 갱신됩니다.</p>"
+    """Gemini API 안정적 다중 모델 Fallback 호출"""
+    from report.gemini_helper import call_gemini_resilient
+    return call_gemini_resilient(
+        prompt,
+        min_len=400,
+        fallback_text="<p>트렌드 콘텐츠 생성 중 일시적인 오류가 발생했습니다. 잠시 후 갱신됩니다.</p>",
+    )
 
 
 def generate_trend_title(keyword: str, news_list_str: str) -> str:
@@ -135,15 +121,13 @@ def generate_trend_title(keyword: str, news_list_str: str) -> str:
 4. "총정리", "알아보자", "이유는?", "확인 필수" 같은 싸구려 블로그 어투 절대 금지.
 5. 따옴표나 군더더기 없이 헤드라인 문자열 1줄만 정확히 출력.
 """
-    try:
-        resp = _client.models.generate_content(model="gemini-3.6-flash", contents=prompt)
-        title = resp.text.strip().replace('"', '').replace("'", "")
-        title = title.split("\n")[0].strip()
+    from report.gemini_helper import call_gemini_resilient
+    gen = call_gemini_resilient(prompt, min_len=10, fallback_text="")
+    if gen:
+        title = gen.strip().replace('"', '').replace("'", "").split("\n")[0].strip()
         if keyword in title and len(title) >= 10:
             return title
-    except Exception:
-        pass
-    return f"[이슈분석] {keyword} 급부상 배경과 업계 안팎에 미치는 파장"
+    return f"[이슈분석] {keyword} 핵심 쟁점과 배경 정리"
 
 
 def generate_trend_excerpt(keyword: str, title: str) -> str:
@@ -156,14 +140,13 @@ def generate_trend_excerpt(keyword: str, title: str) -> str:
 "총정리해 드립니다", "알아보겠습니다" 같은 블로그 말투는 절대 쓰지 말고, 정통 기사체(~다)로 작성하세요.
 설명이나 기호 없이 요약문 텍스트만 출력하세요.
 """
-    try:
-        resp = _client.models.generate_content(model="gemini-3.6-flash", contents=prompt)
-        excerpt = resp.text.strip().split("\n")[0].strip()
+    from report.gemini_helper import call_gemini_resilient
+    gen = call_gemini_resilient(prompt, min_len=20, fallback_text="")
+    if gen:
+        excerpt = gen.strip().split("\n")[0].strip()
         if len(excerpt) > 20:
             return excerpt
-    except Exception:
-        pass
-    return f"최근 화제의 중심에 선 '{keyword}' 사안의 구체적 전개 과정과 핵심 쟁점, 그리고 향후 관련 시장과 산업에 미칠 파장을 심층 보도한다."
+    return f"'{keyword}' 관련 주요 사실관계와 핵심 쟁점을 정리한 참고 문서입니다."
 
 
 def generate_trend_tags(keyword: str) -> list:

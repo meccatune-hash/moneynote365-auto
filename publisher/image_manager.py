@@ -254,14 +254,14 @@ def make_image_block(img_dict: dict) -> str:
     """WAF에 안전하고 워드프레스 FSE와 호환되는 표준 이미지 블록 HTML 생성"""
     img_id = img_dict.get("id", "")
     url = img_dict.get("url", "")
-    caption = img_dict.get("caption", "관련 현장 사진")
-    source = img_dict.get("source", "보도자료")
+    caption = img_dict.get("caption", "금융 및 경제 참고 이미지")
+    source = img_dict.get("source", "Unsplash")
 
     return f"""
 <!-- wp:image {{"id":{img_id},"sizeSlug":"large","linkDestination":"none"}} -->
 <figure class="wp-block-image size-large">
 <img src="{url}" alt="{caption}" />
-<figcaption>▲ {caption} (사진 출처: {source})</figcaption>
+<figcaption>▲ {caption} (이미지: {source})</figcaption>
 </figure>
 <!-- /wp:image -->
 """
@@ -269,51 +269,33 @@ def make_image_block(img_dict: dict) -> str:
 
 def get_image_candidates(category_type: str, news_items: list = None, max_images: int = 3, title: str = "") -> list:
     """
-    1순위: 뉴스 수집 데이터 내 실제 보도 사진
-    2순위: 기사 제목/키워드 기반 실시간 검색 이미지
-    3순위: 카테고리별 기본 폴백 이미지
+    [저작권 정책 준수] 외부 언론사 보도사진·Bing 무단 스크래핑 전면 비활성화.
+    검증된 로열티 프리(Unsplash) 이미지 풀만 사용하여 저작권 위반을 원천 차단합니다.
     """
     candidates = []
     seen_urls = set()
 
-    # 1. 수집된 뉴스 기사에서 실제 보도 사진 추출
-    if news_items:
-        for item in news_items:
-            img_url = item.get("image_url") or item.get("pic")
-            if img_url and img_url not in seen_urls and img_url.startswith("http"):
-                seen_urls.add(img_url)
-                it_title = item.get("title", "")
-                clean_title = re.sub(r'\[.*?\]', '', it_title).strip()
-                if len(clean_title) > 35:
-                    clean_title = clean_title[:35] + "..."
-                if not clean_title:
-                    clean_title = "관련 주요 보도 현장"
+    pool = CATEGORY_FALLBACK_IMAGES.get(category_type, CATEGORY_FALLBACK_IMAGES["default"])
+    for fb in pool:
+        if fb["url"] not in seen_urls:
+            seen_urls.add(fb["url"])
+            candidates.append({
+                "url": fb["url"],
+                "caption": fb["caption"],
+                "source": "Unsplash (로열티 프리)",
+            })
 
-                source = item.get("source") or "언론사 보도자료"
-                candidates.append({
-                    "url": img_url,
-                    "caption": clean_title,
-                    "source": source
-                })
-
-    # 2. 기사 제목 기반 키워드 실시간 검색으로 관련성 100% 이미지 확보
-    query = extract_image_query(title, category_type)
-    if query and len(candidates) < max_images * 3:
-        searched = search_keyword_images(query, max_results=10)
-        for s in searched:
-            if s["url"] not in seen_urls:
-                seen_urls.add(s["url"])
-                candidates.append(s)
-
-    # 3. 최후 폴백
     if len(candidates) < max_images:
-        pool = CATEGORY_FALLBACK_IMAGES.get(category_type, CATEGORY_FALLBACK_IMAGES["default"])
-        for fb in pool:
+        for fb in CATEGORY_FALLBACK_IMAGES["default"]:
             if fb["url"] not in seen_urls:
                 seen_urls.add(fb["url"])
-                candidates.append(fb)
+                candidates.append({
+                    "url": fb["url"],
+                    "caption": fb["caption"],
+                    "source": "Unsplash (로열티 프리)",
+                })
 
-    return candidates
+    return candidates[:max_images]
 
 
 def enrich_post_with_images(content: str, category_type: str, title: str,

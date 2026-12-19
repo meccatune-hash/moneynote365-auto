@@ -1,9 +1,9 @@
-name: MN365 Category Reports
+name: MN365 Category Reports (PAUSED for AdSense Review)
 
 on:
-  schedule:
-    # 하루 2회 (KST 09:15 / 15:15 -> UTC 00:15 / 06:15) 각 카테고리별 전문 보도 기사 발행
-    - cron: '15 0,6 * * *'
+  # [PAUSED] 애드센스 심사 통과 및 품질 검수 완료 전까지 자동 스케줄 중지 (수동 실행 시 draft로 저장)
+  # schedule:
+  #   - cron: '15 0,6 * * *'
   workflow_dispatch:
 
 jobs:

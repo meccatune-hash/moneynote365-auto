@@ -174,26 +174,8 @@ EVERGREEN_TOPICS = {
 
 
 def _call_gemini(prompt: str) -> str:
-    models = [
-        "gemini-3.6-flash",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-        "gemini-flash-latest",
-        "gemini-flash-lite-latest",
-    ]
-    for model in models:
-        try:
-            resp = _client.models.generate_content(model=model, contents=prompt)
-            text = resp.text.strip()
-            text = re.sub(r'^```html?\s*', '', text, flags=re.IGNORECASE)
-            text = re.sub(r'\s*```\s*$', '', text)
-            if len(text) > 500:
-                print(f"    [모델: {model}] 생성 성공 ({len(text):,}자)")
-                return text.strip()
-        except Exception as e:
-            print(f"    [{model}] 오류: {str(e)[:80]}")
-    return "<p>콘텐츠 생성 오류</p>"
+    from report.gemini_helper import call_gemini_resilient
+    return call_gemini_resilient(prompt, min_len=500, fallback_text="<p>콘텐츠 생성 오류</p>")
 
 
 EVERGREEN_PROMPT = """
@@ -219,28 +201,28 @@ EVERGREEN_PROMPT = """
 <h2>이 글에서 배울 내용</h2>
 핵심 포인트 5~7개 불릿으로 정리
 
-<h2>[소제목 1] — 기초 개념 완전 이해</h2>
+<h2>기초 개념 완전 이해</h2>
 개념 설명 600자+, 비유와 예시 포함
 
-<h2>[소제목 2] — 원리와 작동 방식</h2>
+<h2>원리와 작동 방식</h2>
 600자+, 도표 또는 단계별 설명
 
-<h2>[소제목 3] — 핵심 용어 정리</h2>
+<h2>핵심 용어 정리</h2>
 관련 용어 5~8개를 표(table)로 정리
 
-<h2>[소제목 4] — 실전 투자 적용법</h2>
+<h2>실전 투자 적용법</h2>
 실제 어떻게 활용하는지 600자+
 
-<h2>[소제목 5] — 초보자가 흔히 하는 실수</h2>
+<h2>초보자가 흔히 하는 실수</h2>
 실수 5개 + 각 해결책
 
-<h2>[소제목 6] — 자주 묻는 질문 (FAQ)</h2>
+<h2>자주 묻는 질문 (FAQ)</h2>
 Q&A 형식으로 6개 질문과 상세 답변
 
-<h2>[소제목 7] — 핵심 요약 및 결론</h2>
+<h2>핵심 요약 및 결론</h2>
 이 글의 핵심을 3~5개 문장으로
 
-<h2>⚠️ 투자 유의사항</h2>
+<h2>투자 유의사항</h2>
 면책조항 (교육 목적, 투자 권유 아님)
 
 출력: 순수 HTML만 출력 (``` 없이)

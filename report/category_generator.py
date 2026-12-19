@@ -378,13 +378,14 @@ def _make_footer(cat_slug: str) -> str:
         if slug != cat_slug
     )
     now = datetime.now(KST)
+    from publisher.quality_gate import build_reference_block
+    ref_block = build_reference_block(cat_slug)
     return f"""
+{ref_block}
 <hr>
-<p><strong>[머니노트365 금융증권부 데스크]</strong> {now.strftime('%Y년 %m월 %d일 %H:%M')} KST &nbsp;|&nbsp;
-저작권자 © 머니노트365 무단전재 및 재배포 금지</p>
-<p><strong>🔗 다른 전문 기획 리포트:</strong> {links}</p>
-<hr>
-<p><strong>※ 시장 모니터링 안내:</strong> 본 기사는 한국거래소, 금융투자협회, Yahoo Finance 등의 객관적 시장 데이터를 기반으로 금융 전문 취재팀이 심층 분석한 리포트입니다.</p>
+<p><strong>편집·검수:</strong> 머니노트365 편집팀 ({now.strftime('%Y년 %m월 %d일')} 기준)</p>
+<p><strong>관련 카테고리:</strong> {links}</p>
+<p><strong>※ 투자 유의사항:</strong> 본 콘텐츠는 공개된 거시경제·시장 통계를 바탕으로 작성된 일반 정보 및 금융 교육 자료이며, 특정 종목의 매수·매도를 권유하지 않습니다.</p>
 """
 
 
@@ -412,11 +413,12 @@ def generate_category_post(cat_slug: str, market_data_str: str) -> dict:
     prompt_template    = PROMPTS.get(cat_slug, PROMPTS["investment-strategy"])
 
     journalist_instruction = """
-=== [필수] 금융 전문 기자식 필체 5대 원칙 ===
-1. 반드시 문미 종결형을 '~다', '~했다', '~밝혔다', '~설명했다', '~로 풀이된다', '~에 무게가 실린다' 등 정통 기사체로 일관할 것.
-2. "안녕하세요", "알아보겠습니다", "도움이 되셨나요?" 등 블로그식 인사말 및 클리셰 절대 금지.
-3. 첫 단락은 당일 시장의 가장 결정적인 변동 원인과 팩트를 압축 제시하는 정통 기사 리드문으로 시작할 것.
-4. 증권가 애널리스트 및 시장 전문가 발언을 따옴표(" ")로 사실감 있게 인용할 것.
+=== [필수] 객관적 금융 분석 및 사실 검증 원칙 ===
+1. 제공된 시장 데이터와 사실에 근거하여 명확하고 객관적인 문체로 작성할 것.
+2. 존재하지 않는 애널리스트·관계자의 가상 인터뷰 인용문을 절대 지어내지 말 것.
+3. 제공된 데이터에 없는 수치를 임의로 추정하거나 모순되게 서술하지 말 것.
+4. 소제목(<h2>, <h3>)에 번호 태그([소제목 1])나 괄호 감싸기((제목))를 넣지 말 것.
+5. 특정 종목의 매수·매도를 직접 권유하지 말고 객관적 지표 해석과 리스크 요인을 균형 있게 다룰 것.
 """
     final_prompt = f"{prompt_template}\n\n{journalist_instruction}"
 

@@ -1,8 +1,9 @@
-name: MN365 Daily Investment Report
+name: MN365 Daily Investment Report (PAUSED for AdSense Review)
 
 on:
-  schedule:
-    - cron: '0 4 * * *'
+  # [PAUSED] 애드센스 심사 통과 및 품질 검수 완료 전까지 자동 스케줄 중지
+  # schedule:
+  #   - cron: '0 4 * * *'
   workflow_dispatch:
 
 jobs:

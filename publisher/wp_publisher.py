@@ -135,28 +135,38 @@ def upload_image(image_path, title=""):
 
 def publish_post(title, content, category_ids=None, tag_ids=None,
                  featured_media_id=None, excerpt="", status="publish",
-                 seo_meta=None):
-    """포스트 발행 (2단계: NinjaFirewall 우회 + WAF 자동 정제 + Yoast SEO)"""
-    # ── [안전 가드] 불완전/오류 콘텐츠 발행 원천 차단 ──
-    error_signatures = [
-        "트렌드 콘텐츠 생성 중 일시적인 오류가 발생했습니다",
-        "일시적인 네트워크 또는 시스템 지연",
-        "보고서 생성 오류",
-        "콘텐츠 생성 중 오류",
-        "<p>보고서 생성 오류</p>"
-    ]
-    if any(sig in content for sig in error_signatures):
-        print(f"  ❌ [차단] AI 생성 실패 또는 에러 문구가 감지되어 발행을 중단합니다: {title}")
-        return None, None
+                 seo_meta=None, cat_slug="default"):
+    """포스트 발행 (AdSense 품질 게이트 + 중복 제목 검사 + WAF 정제 + Yoast SEO)"""
+    from publisher.quality_gate import validate_before_publish
 
-    # 순수 텍스트 길이 최소 기준 (1,000자 미만의 빈 껍데기 포스트 차단)
-    clean_text = re.sub(r'<[^>]+>', '', content).strip()
-    if len(clean_text) < 800:
-        print(f"  ❌ [차단] 본문 글자 수 부족({len(clean_text)}자). 양질의 콘텐츠 기준(800자 이상) 미달로 발행을 중단합니다: {title}")
+    ok, reason, content, final_status = validate_before_publish(
+        title=title,
+        content=content,
+        cat_slug=cat_slug,
+        requested_status=status,
+        min_chars=1500,
+    )
+    if not ok:
+        print(f"  ❌ [품질 게이트 차단] {reason} | 제목: {title}")
         return None, None
+    if final_status != status:
+        print(f"  🛡️ [ADSENSE_SAFE_MODE] 자동 즉시 발행 대신 '{final_status}'(편집자 검수 대기)로 저장합니다.")
 
     headers = get_auth_header()
     headers["Content-Type"] = "application/json"
+
+    # 최근 30건 동일 제목 중복 발행 방지
+    try:
+        r_dup = requests.get(f"{WP_API_URL}/posts?per_page=30&status=any&_fields=title", headers=headers, timeout=10)
+        if r_dup.status_code == 200:
+            norm_title = re.sub(r'\s+', ' ', title).strip().lower()
+            for item in r_dup.json():
+                existing = re.sub(r'\s+', ' ', item.get("title", {}).get("rendered", "")).strip().lower()
+                if existing == norm_title:
+                    print(f"  ❌ [중복 차단] 동일한 제목의 포스트가 이미 존재합니다: {title}")
+                    return None, None
+    except Exception:
+        pass
 
     # WAF 정제 자동 적용
     content = sanitize_for_waf(content)
@@ -183,11 +193,11 @@ def publish_post(title, content, category_ids=None, tag_ids=None,
     update_data = {
         "content": content,
         "excerpt": excerpt,
-        "status":  status,
+        "status":  final_status,
         "meta": {
-            # Yoast SEO 메타
+            # Yoast SEO 메타 (교육·리서치 아티클 표준 스키마)
             "_yoast_wpseo_metadesc":            excerpt[:155],
-            "_yoast_wpseo_schema_article_type": "NewsArticle",
+            "_yoast_wpseo_schema_article_type": "Article",
             # Open Graph
             "_og_type": "article",
         }

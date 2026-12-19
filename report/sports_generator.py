@@ -192,14 +192,12 @@ def generate_sports_title(news_data: dict = None, edition: str = None) -> str:
 3. "총정리", "알아보자", "핫이슈 모닝 브리핑" 같은 상투적이고 기계적인 블로그 문구 절대 금지.
 4. 제목 1줄만 정확히 출력.
 """
-        try:
-            resp = _client.models.generate_content(model="gemini-3.6-flash", contents=prompt)
-            title = resp.text.strip().replace('"', '').replace("'", "")
-            title = title.split("\n")[0].strip()
+        from report.gemini_helper import call_gemini_resilient
+        gen = call_gemini_resilient(prompt, min_len=15, fallback_text="")
+        if gen:
+            title = gen.strip().replace('"', '').replace("'", "").split("\n")[0].strip()
             if len(title) >= 15:
                 return title
-        except Exception:
-            pass
 
     if edition == "morning":
         return f"[{date_str} 아침] [스포츠 현장] 손흥민·해외파 맹활약 속 승전보… 가을야구 티켓 전쟁 '점화'"

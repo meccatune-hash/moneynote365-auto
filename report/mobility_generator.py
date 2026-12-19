@@ -98,26 +98,12 @@ TIRE_AUCTION_FEATURE_PROMPT = """
 
 
 def _call_gemini(prompt: str) -> str:
-    models = [
-        "gemini-3.6-flash",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-        "gemini-flash-latest",
-        "gemini-flash-lite-latest",
-    ]
-    for model in models:
-        try:
-            resp = _client.models.generate_content(model=model, contents=prompt)
-            text = resp.text.strip()
-            text = re.sub(r"^```html?\s*", "", text, flags=re.IGNORECASE)
-            text = re.sub(r"\s*```\s*$", "", text)
-            if len(text) > 800:
-                print(f"    [모델: {model}] 생성 성공 ({len(text):,}자)")
-                return text.strip()
-        except Exception as e:
-            print(f"    [{model}] 오류: {str(e)[:80]}")
-    return "<p>모빌리티 심층 분석 기사 작성 중 일시적인 오류가 발생했습니다.</p>"
+    from report.gemini_helper import call_gemini_resilient
+    return call_gemini_resilient(
+        prompt,
+        min_len=800,
+        fallback_text="<p>모빌리티 심층 분석 기사 작성 중 일시적인 오류가 발생했습니다.</p>",
+    )
 
 
 def generate_mobility_post(news_items: list, force_tire_auction: bool = False) -> dict:
@@ -128,8 +114,8 @@ def generate_mobility_post(news_items: list, force_tire_auction: bool = False) -
     date_kr = now.strftime(f"%Y년 %m월 %d일({wd})")
     ds = now.strftime("%Y.%m.%d")
 
-    # 주 2회 (화요일=1, 금요일=4) 또는 명시적 요청 시 타이어옥션 심층 BM 분석 기사 발행
-    is_tire_auction_day = (weekday in [1, 4]) or force_tire_auction
+    # [정책 준수] 반복 홍보성 기사 자동 발행 비활성화 (명시적 플래그 시에만 수동 초안 생성)
+    is_tire_auction_day = bool(force_tire_auction)
 
     news_list_str = "\n".join([
         f"- [{n.get('source','뉴스')}] {n.get('title','')} (요약: {n.get('desc','')[:80]})"

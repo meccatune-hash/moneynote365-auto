@@ -224,20 +224,20 @@ def generate_daily_report(us: dict, kr: dict, coin: dict,
 """
 
     # 데이터 출처 및 면책
+    from publisher.quality_gate import build_reference_block
+    ref_block = build_reference_block("economic-indicators")
     footer_html = f"""
+{ref_block}
 <hr>
-<p><strong>[머니노트365 증권금융부 리서치센터]</strong> {today.strftime('%Y년 %m월 %d일 %H:%M')} KST &nbsp;|&nbsp;
-저작권자 © 머니노트365 무단전재 및 재배포 금지</p>
-<p><strong>관련 심층 리포트:</strong>
-<a href="{SITE_URL}/category/daily-report/">일일 투자 보고서</a> |
+<p><strong>편집·검수:</strong> 머니노트365 편집팀 ({today.strftime('%Y년 %m월 %d일')} 기준)</p>
+<p><strong>관련 카테고리:</strong>
 <a href="{SITE_URL}/category/kr-stock/">국내 주식</a> |
 <a href="{SITE_URL}/category/us-stock/">미국 주식</a> |
 <a href="{SITE_URL}/category/crypto/">암호화폐</a> |
 <a href="{SITE_URL}/category/bonds-rates/">채권 &amp; 금리</a> |
 <a href="{SITE_URL}/category/investment-strategy/">투자 전략</a>
 </p>
-<hr>
-<p><strong>※ 시장 모니터링 안내:</strong> 본 기사는 한국거래소(KRX), 뉴욕증권거래소, Yahoo Finance 등의 공인 시장 데이터를 기반으로 금융 전문 취재팀이 분석한 데스크 리포트입니다.</p>
+<p><strong>※ 투자 유의사항:</strong> 본 문서는 공개 시장 통계를 바탕으로 작성된 일반 정보 및 교육 자료이며, 특정 종목의 매수·매도를 권유하지 않습니다.</p>
 """
 
     full_html = f"""<h2>📊 {date_kr} 핵심 시장 데이터 요약</h2>
