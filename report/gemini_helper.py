@@ -14,9 +14,6 @@ load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 RESILIENT_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
     "gemini-flash-latest",
     "gemini-flash-lite-latest",
 ]
