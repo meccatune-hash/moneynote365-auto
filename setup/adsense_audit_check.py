@@ -115,6 +115,7 @@ def run_audit():
         ("이용약관", "/terms/"),
         ("투자 면책조항", "/disclaimer/"),
         ("저작권 정책", "/copyright/"),
+        ("학습 로드맵", "/roadmap/"),
     ]
     for label, path in req_pages:
         r = requests.get(f"{WP_URL}{path}", timeout=15, allow_redirects=True)
